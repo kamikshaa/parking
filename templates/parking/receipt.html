@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Parking Receipt #{{ record.id }}{% endblock %}
+{% block page_title %}Parking Fee Receipt{% endblock %}
+
+{% block content %}
+<div class="card receipt-card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">ParkEase Parking Receipt #{{ record.id }}</h2>
+      <span class="form-help">Official Vehicle Parking Fee Slip</span>
+    </div>
+    <span class="badge {% if record.status == 'Exited' %}badge-green{% else %}badge-amber{% endif %}">
+      {{ record.status }}
+    </span>
+  </div>
+  <div class="card-body">
+    <div class="detail-list">
+      <div>
+        <div class="detail-item-label">Vehicle Number</div>
+        <div class="detail-item-value">{{ record.vehicle_number }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Vehicle Type</div>
+        <div class="detail-item-value">{{ record.vehicle_type }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Owner Name</div>
+        <div class="detail-item-value">{{ record.owner_name }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Phone Number</div>
+        <div class="detail-item-value">{{ record.phone_number }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Allocated Slot</div>
+        <div class="detail-item-value">{{ record.slot_label }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Rate Applied</div>
+        <div class="detail-item-value">Rs. {{ record.hourly_rate }} / hour</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Entry Time</div>
+        <div class="detail-item-value">{{ record.entry_time|date:"d M Y, h:i A" }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Exit Time</div>
+        <div class="detail-item-value">
+          {% if record.exit_time %}
+            {{ record.exit_time|date:"d M Y, h:i A" }}
+          {% else %}
+            Still Parked
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="receipt-total-box">
+      <div>
+        <div style="font-weight: 700; color: var(--blue-950);">
+          {% if record.status == 'Exited' %}Total Paid ({{ record.duration_hours }} hr){% else %}Estimated Fee ({{ breakdown.billed_hours }} hr){% endif %}
+        </div>
+        <div class="form-help">Minimum 1-hour charge policy</div>
+      </div>
+      <div class="receipt-total-amount">
+        Rs. {% if record.status == 'Exited' %}{{ record.parking_fee }}{% else %}{{ breakdown.fee }}{% endif %}
+      </div>
+    </div>
+
+    <div class="no-print" style="display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap;">
+      <button type="button" onclick="window.print()" class="btn btn-primary">Print Receipt</button>
+      <a href="{% url 'dashboard' %}" class="btn btn-outline">Back to Dashboard</a>
+      <a href="{% url 'parking_history' %}" class="btn btn-outline">View History</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm Exit - {{ record.vehicle_number }}{% endblock %}
+{% block page_title %}Vehicle Exit &amp; Fee Checkout{% endblock %}
+
+{% block content %}
+<div class="card receipt-card">
+  <div class="card-header">
+    <h2 class="card-title">Parking Fee Calculation</h2>
+    <span class="badge badge-red">Slot {{ record.slot_label }}</span>
+  </div>
+  <div class="card-body">
+    <div class="detail-list">
+      <div>
+        <div class="detail-item-label">Vehicle Number</div>
+        <div class="detail-item-value">{{ record.vehicle_number }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Vehicle Type</div>
+        <div class="detail-item-value">{{ record.vehicle_type }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Owner Name</div>
+        <div class="detail-item-value">{{ record.owner_name }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Phone Number</div>
+        <div class="detail-item-value">{{ record.phone_number }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Entry Time</div>
+        <div class="detail-item-value">{{ record.entry_time|date:"d M Y, h:i A" }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Current Exit Time</div>
+        <div class="detail-item-value">{{ breakdown.calculated_at|date:"d M Y, h:i A" }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Parked Duration</div>
+        <div class="detail-item-value">{{ breakdown.elapsed_display }}</div>
+      </div>
+      <div>
+        <div class="detail-item-label">Billing Rate (Min 1 hr)</div>
+        <div class="detail-item-value">{{ breakdown.billed_hours }} hr &times; Rs. {{ breakdown.hourly_rate }}/hr</div>
+      </div>
+    </div>
+
+    <div class="receipt-total-box">
+      <div>
+        <div style="font-weight: 700; color: var(--blue-950);">Total Parking Fee</div>
+        <div class="form-help">Rounded up to nearest hour (minimum 1 hour)</div>
+      </div>
+      <div class="receipt-total-amount">Rs. {{ breakdown.fee }}</div>
+    </div>
+
+    <form method="post" style="display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap;">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-success">Confirm Exit &amp; Free Slot</button>
+      <a href="{% url 'vehicle_exit_list' %}" class="btn btn-outline">Back to Active Vehicles</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

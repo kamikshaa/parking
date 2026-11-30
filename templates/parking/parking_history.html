@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Parking History - Vehicle Parking Management{% endblock %}
+{% block page_title %}Vehicle Parking History{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Filter Parking History</h2>
+      <span class="form-help">Showing {{ total_count }} record(s) &bull; Collected Revenue: <strong>Rs. {{ filtered_revenue }}</strong></span>
+    </div>
+    <a
+      href="?q={{ query|urlencode }}&vehicle_type={{ vehicle_type|urlencode }}&status={{ status_filter|urlencode }}&date={{ date_filter|urlencode }}&export=csv"
+      class="btn btn-outline btn-sm"
+    >
+      Export CSV
+    </a>
+  </div>
+  <div class="card-body">
+    <form method="get" class="filter-bar">
+      <div class="form-group" style="flex: 1; min-width: 190px; margin-bottom: 0;">
+        <label class="form-label" for="histQuery">Vehicle / Owner / Slot</label>
+        <input id="histQuery" type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search...">
+      </div>
+
+      <div class="form-group" style="min-width: 140px; margin-bottom: 0;">
+        <label class="form-label" for="histType">Vehicle Type</label>
+        <select id="histType" name="vehicle_type" class="form-control">
+          <option value="">All Types</option>
+          <option value="Bike" {% if vehicle_type == 'Bike' %}selected{% endif %}>Bike</option>
+          <option value="Car" {% if vehicle_type == 'Car' %}selected{% endif %}>Car</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="min-width: 140px; margin-bottom: 0;">
+        <label class="form-label" for="histStatus">Status</label>
+        <select id="histStatus" name="status" class="form-control">
+          <option value="">All Status</option>
+          <option value="Parked" {% if status_filter == 'Parked' %}selected{% endif %}>Parked</option>
+          <option value="Exited" {% if status_filter == 'Exited' %}selected{% endif %}>Exited</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="min-width: 160px; margin-bottom: 0;">
+        <label class="form-label" for="histDate">Entry Date</label>
+        <input id="histDate" type="date" name="date" value="{{ date_filter }}" class="form-control">
+      </div>
+
+      <button type="submit" class="btn btn-primary">Apply</button>
+      {% if query or vehicle_type or status_filter or date_filter %}
+        <a href="{% url 'parking_history' %}" class="btn btn-outline">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    {% if page_obj %}
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Vehicle Number</th>
+            <th>Owner Name</th>
+            <th>Phone</th>
+            <th>Type</th>
+            <th>Slot</th>
+            <th>Entry Time</th>
+            <th>Exit Time</th>
+            <th>Hours</th>
+            <th>Fee</th>
+            <th>Status</th>
+            <th>Receipt</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in page_obj %}
+            <tr>
+              <td>{{ rec.id }}</td>
+              <td><strong>{{ rec.vehicle_number }}</strong></td>
+              <td>{{ rec.owner_name }}</td>
+              <td>{{ rec.phone_number }}</td>
+              <td><span class="badge badge-blue">{{ rec.vehicle_type }}</span></td>
+              <td><strong>{{ rec.slot_label }}</strong></td>
+              <td>{{ rec.entry_time|date:"d M Y, h:i A" }}</td>
+              <td>
+                {% if rec.exit_time %}
+                  {{ rec.exit_time|date:"d M Y, h:i A" }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td>
+                {% if rec.status == 'Exited' %}
+                  {{ rec.duration_hours }} hr
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td>
+                {% if rec.status == 'Exited' %}
+                  <strong>Rs. {{ rec.parking_fee }}</strong>
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge {% if rec.status == 'Parked' %}badge-red{% else %}badge-green{% endif %}">
+                  {{ rec.status }}
+                </span>
+              </td>
+              <td>
+                {% if rec.status == 'Exited' %}
+                  <a href="{% url 'parking_receipt' rec.id %}" class="btn btn-outline btn-sm">View</a>
+                {% else %}
+                  <a href="{% url 'vehicle_exit_process' rec.id %}" class="btn btn-primary btn-sm">Exit</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if page_obj.paginator.num_pages > 1 %}
+        <div class="pagination">
+          <span class="form-help">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+          </span>
+          <div class="page-links">
+            {% if page_obj.has_previous %}
+              <a
+                href="?page={{ page_obj.previous_page_number }}&q={{ query|urlencode }}&vehicle_type={{ vehicle_type|urlencode }}&status={{ status_filter|urlencode }}&date={{ date_filter|urlencode }}"
+                class="btn btn-outline btn-sm"
+              >Previous</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+              <a
+                href="?page={{ page_obj.next_page_number }}&q={{ query|urlencode }}&vehicle_type={{ vehicle_type|urlencode }}&status={{ status_filter|urlencode }}&date={{ date_filter|urlencode }}"
+                class="btn btn-outline btn-sm"
+              >Next</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">No parking records found for the selected filters.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

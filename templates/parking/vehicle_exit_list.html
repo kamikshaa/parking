@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Vehicle Exit &amp; Fee - Vehicle Parking Management{% endblock %}
+{% block page_title %}Vehicle Exit &amp; Fee Calculation{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Currently Parked Vehicles ({{ parked_records|length }})</h2>
+      <span class="form-help">Bike: Rs. {{ rates.Bike }}/hr &bull; Car: Rs. {{ rates.Car }}/hr &bull; Minimum 1 hour charge</span>
+    </div>
+    <form method="get" class="filter-bar">
+      <input
+        type="text"
+        name="q"
+        value="{{ query }}"
+        class="form-control uppercase-input"
+        placeholder="Filter by vehicle no..."
+        style="width: 210px;"
+      >
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      {% if query %}
+        <a href="{% url 'vehicle_exit_list' %}" class="btn btn-outline btn-sm">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    {% if parked_records %}
+      <table>
+        <thead>
+          <tr>
+            <th>Slot</th>
+            <th>Vehicle Number</th>
+            <th>Owner Name</th>
+            <th>Phone</th>
+            <th>Type</th>
+            <th>Entry Time</th>
+            <th>Elapsed &amp; Billed</th>
+            <th>Estimated Fee</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in parked_records %}
+            <tr data-entry-iso="{{ rec.entry_time|date:'c' }}" data-rate="{{ rec.hourly_rate }}">
+              <td><span class="badge badge-red">{{ rec.slot_label }}</span></td>
+              <td><strong>{{ rec.vehicle_number }}</strong></td>
+              <td>{{ rec.owner_name }}</td>
+              <td>{{ rec.phone_number }}</td>
+              <td><span class="badge badge-blue">{{ rec.vehicle_type }}</span></td>
+              <td>{{ rec.entry_time|date:"d M Y, h:i A" }}</td>
+              <td class="live-duration">{{ rec.live_breakdown.elapsed_display }} ({{ rec.live_breakdown.billed_hours }} hr billed)</td>
+              <td class="live-fee"><strong>Rs. {{ rec.live_breakdown.fee }}</strong></td>
+              <td>
+                <a href="{% url 'vehicle_exit_process' rec.id %}" class="btn btn-primary btn-sm">
+                  Calculate &amp; Exit
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        {% if query %}
+          No currently parked vehicles match <strong>{{ query }}</strong>.
+        {% else %}
+          All parking slots are currently free.
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

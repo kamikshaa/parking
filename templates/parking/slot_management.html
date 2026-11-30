@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Slot Management - Vehicle Parking Management{% endblock %}
+{% block page_title %}Parking Slot Management{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card accent-blue">
+    <div class="stat-label">Total Slots</div>
+    <div class="stat-value">{{ total_slots }}</div>
+    <div class="stat-meta">{{ bike_total }} Bike &bull; {{ car_total }} Car</div>
+  </div>
+  <div class="stat-card accent-green">
+    <div class="stat-label">Available Slots</div>
+    <div class="stat-value" style="color: var(--green-text);">{{ available_slots }}</div>
+    <div class="stat-meta">{{ bike_available }} Bike &bull; {{ car_available }} Car</div>
+  </div>
+  <div class="stat-card accent-red">
+    <div class="stat-label">Occupied Slots</div>
+    <div class="stat-value" style="color: var(--red-text);">{{ occupied_slots }}</div>
+    <div class="stat-meta">{{ bike_occupied }} Bike &bull; {{ car_occupied }} Car</div>
+  </div>
+</div>
+
+<div class="two-col-grid">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">All Parking Slots</h2>
+        <div class="legend" style="margin-top: 4px;">
+          <span class="legend-item"><span class="legend-dot available"></span> Available</span>
+          <span class="legend-item"><span class="legend-dot occupied"></span> Occupied</span>
+        </div>
+      </div>
+      <div class="filter-tabs">
+        <button type="button" class="filter-tab active" data-slot-filter="all">All ({{ total_slots }})</button>
+        <button type="button" class="filter-tab" data-slot-filter="Bike">Bike ({{ bike_total }})</button>
+        <button type="button" class="filter-tab" data-slot-filter="Car">Car ({{ car_total }})</button>
+        <button type="button" class="filter-tab" data-slot-filter="available">Available ({{ available_slots }})</button>
+        <button type="button" class="filter-tab" data-slot-filter="occupied">Occupied ({{ occupied_slots }})</button>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="slot-grid" style="margin-bottom: 0;">
+        {% for slot in all_slots %}
+          <div
+            class="slot-card {% if slot.is_occupied %}occupied{% else %}available{% endif %}"
+            data-slot-item
+            data-slot-type="{{ slot.vehicle_type }}"
+            data-slot-status="{% if slot.is_occupied %}occupied{% else %}available{% endif %}"
+            style="cursor: default;"
+          >
+            <div class="slot-top">
+              <span class="slot-code">{{ slot.slot_number }}</span>
+              <span class="slot-pill">{{ slot.vehicle_type }}</span>
+            </div>
+
+            {% if slot.is_occupied and slot.active_record %}
+              <div class="slot-sub">{{ slot.active_record.vehicle_number }}</div>
+              <div class="slot-actions-row">
+                <a href="{% url 'vehicle_exit_process' slot.active_record.id %}" class="btn btn-danger btn-sm" style="width: 100%;">
+                  Exit Vehicle
+                </a>
+              </div>
+            {% else %}
+              <div class="slot-sub">Available</div>
+              <div class="slot-actions-row">
+                <a href="{% url 'vehicle_entry' %}?vehicle_type={{ slot.vehicle_type }}" class="btn btn-success btn-sm" style="flex: 1;">
+                  Park
+                </a>
+                <form method="post" action="{% url 'slot_delete' slot.id %}" onsubmit="return confirm('Delete slot {{ slot.slot_number }}?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger-outline btn-sm" title="Delete Slot">&times;</button>
+                </form>
+              </div>
+            {% endif %}
+          </div>
+        {% empty %}
+          <div class="empty-state">No parking slots configured yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Add New Parking Slot</h2>
+    </div>
+    <div class="card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label" for="{{ form.slot_number.id_for_label }}">Slot Number *</label>
+          {{ form.slot_number }}
+          <span class="form-help">Default setup has B-01..B-10 (Bike) and C-01..C-10 (Car).</span>
+          {% if form.slot_number.errors %}
+            <span class="field-error">{{ form.slot_number.errors|striptags }}</span>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.vehicle_type.id_for_label }}">Vehicle Type *</label>
+          {{ form.vehicle_type }}
+          {% if form.vehicle_type.errors %}
+            <span class="field-error">{{ form.vehicle_type.errors|striptags }}</span>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Add Parking Slot</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

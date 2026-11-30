@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Vehicle Parking Management{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card accent-blue">
+    <div class="stat-label">Total Parking Slots</div>
+    <div class="stat-value">{{ total_slots }}</div>
+    <div class="stat-meta">{{ bike_total }} Bike &bull; {{ car_total }} Car</div>
+  </div>
+
+  <div class="stat-card accent-green">
+    <div class="stat-label">Available Slots</div>
+    <div class="stat-value" style="color: var(--green-text);">{{ available_slots }}</div>
+    <div class="stat-meta">{{ bike_available }} Bike free &bull; {{ car_available }} Car free</div>
+  </div>
+
+  <div class="stat-card accent-red">
+    <div class="stat-label">Occupied Slots</div>
+    <div class="stat-value" style="color: var(--red-text);">{{ occupied_slots }}</div>
+    <div class="stat-meta">{{ bike_occupied }} Bike &bull; {{ car_occupied }} Car parked</div>
+  </div>
+
+  <div class="stat-card accent-navy">
+    <div class="stat-label">Today's Collection</div>
+    <div class="stat-value">Rs. {{ today_revenue }}</div>
+    <div class="stat-meta">Total Revenue: Rs. {{ total_revenue }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Live Parking Slot Map</h2>
+      <span class="form-help">Bike Rate: Rs. {{ rates.Bike }}/hr &bull; Car Rate: Rs. {{ rates.Car }}/hr (Minimum 1-hour charge)</span>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot available"></span> Available (Green)</span>
+      <span class="legend-item"><span class="legend-dot occupied"></span> Occupied (Red)</span>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div class="slot-section-title">
+      <span>Bike Parking Slots ({{ bike_available }} / {{ bike_total }} Available)</span>
+      <a href="{% url 'vehicle_entry' %}?vehicle_type=Bike" class="btn btn-outline btn-sm">+ Park Bike</a>
+    </div>
+    <div class="slot-grid">
+      {% for slot in bike_slots %}
+        {% if slot.is_occupied and slot.active_record %}
+          <button
+            type="button"
+            class="slot-card occupied occupied-slot-trigger"
+            data-slot="{{ slot.slot_number }}"
+            data-type="{{ slot.vehicle_type }}"
+            data-vehicle="{{ slot.active_record.vehicle_number }}"
+            data-owner="{{ slot.active_record.owner_name }}"
+            data-phone="{{ slot.active_record.phone_number }}"
+            data-entry="{{ slot.active_record.entry_time|date:'d M Y, h:i A' }}"
+            data-fee="Rs. {{ slot.active_record.live_breakdown.fee }} ({{ slot.active_record.live_breakdown.billed_hours }} hr)"
+            data-exit-url="{% url 'vehicle_exit_process' slot.active_record.id %}"
+          >
+            <div class="slot-top">
+              <span class="slot-code">{{ slot.slot_number }}</span>
+              <span class="slot-pill">Occupied</span>
+            </div>
+            <div class="slot-sub">{{ slot.active_record.vehicle_number }}</div>
+          </button>
+        {% else %}
+          <a href="{% url 'vehicle_entry' %}?vehicle_type=Bike" class="slot-card available">
+            <div class="slot-top">
+              <span class="slot-code">{{ slot.slot_number }}</span>
+              <span class="slot-pill">Available</span>
+            </div>
+            <div class="slot-sub">Bike Slot Free</div>
+          </a>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <div class="slot-section-title">
+      <span>Car Parking Slots ({{ car_available }} / {{ car_total }} Available)</span>
+      <a href="{% url 'vehicle_entry' %}?vehicle_type=Car" class="btn btn-outline btn-sm">+ Park Car</a>
+    </div>
+    <div class="slot-grid" style="margin-bottom: 0;">
+      {% for slot in car_slots %}
+        {% if slot.is_occupied and slot.active_record %}
+          <button
+            type="button"
+            class="slot-card occupied occupied-slot-trigger"
+            data-slot="{{ slot.slot_number }}"
+            data-type="{{ slot.vehicle_type }}"
+            data-vehicle="{{ slot.active_record.vehicle_number }}"
+            data-owner="{{ slot.active_record.owner_name }}"
+            data-phone="{{ slot.active_record.phone_number }}"
+            data-entry="{{ slot.active_record.entry_time|date:'d M Y, h:i A' }}"
+            data-fee="Rs. {{ slot.active_record.live_breakdown.fee }} ({{ slot.active_record.live_breakdown.billed_hours }} hr)"
+            data-exit-url="{% url 'vehicle_exit_process' slot.active_record.id %}"
+          >
+            <div class="slot-top">
+              <span class="slot-code">{{ slot.slot_number }}</span>
+              <span class="slot-pill">Occupied</span>
+            </div>
+            <div class="slot-sub">{{ slot.active_record.vehicle_number }}</div>
+          </button>
+        {% else %}
+          <a href="{% url 'vehicle_entry' %}?vehicle_type=Car" class="slot-card available">
+            <div class="slot-top">
+              <span class="slot-code">{{ slot.slot_number }}</span>
+              <span class="slot-pill">Available</span>
+            </div>
+            <div class="slot-sub">Car Slot Free</div>
+          </a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Currently Parked Vehicles</h2>
+    <a href="{% url 'vehicle_exit_list' %}" class="btn btn-outline btn-sm">View All Active</a>
+  </div>
+  <div class="table-wrap">
+    {% if active_vehicles %}
+      <table>
+        <thead>
+          <tr>
+            <th>Slot</th>
+            <th>Vehicle Number</th>
+            <th>Owner Name</th>
+            <th>Phone</th>
+            <th>Type</th>
+            <th>Entry Time</th>
+            <th>Duration</th>
+            <th>Est. Fee</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in active_vehicles %}
+            <tr data-entry-iso="{{ rec.entry_time|date:'c' }}" data-rate="{{ rec.hourly_rate }}">
+              <td><span class="badge badge-red">{{ rec.slot_label }}</span></td>
+              <td><strong>{{ rec.vehicle_number }}</strong></td>
+              <td>{{ rec.owner_name }}</td>
+              <td>{{ rec.phone_number }}</td>
+              <td><span class="badge badge-blue">{{ rec.vehicle_type }}</span></td>
+              <td>{{ rec.entry_time|date:"d M Y, h:i A" }}</td>
+              <td class="live-duration">{{ rec.live_breakdown.elapsed_display }} ({{ rec.live_breakdown.billed_hours }} hr billed)</td>
+              <td class="live-fee"><strong>Rs. {{ rec.live_breakdown.fee }}</strong></td>
+              <td>
+                <a href="{% url 'vehicle_exit_process' rec.id %}" class="btn btn-primary btn-sm">Exit &amp; Pay</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">
+        No vehicles are currently parked. Click <strong>+ Park Vehicle</strong> to register an entry.
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Slot Details Modal -->
+<div id="slotModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 style="font-size: 1.05rem;">Occupied Slot <span id="modalSlotCode"></span></h3>
+      <button type="button" data-close-modal style="background:none;border:none;color:#fff;font-size:1.3rem;cursor:pointer;">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="detail-list">
+        <div>
+          <div class="detail-item-label">Vehicle Number</div>
+          <div class="detail-item-value" id="modalVehicleNumber">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Vehicle Type</div>
+          <div class="detail-item-value" id="modalVehicleType">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Owner Name</div>
+          <div class="detail-item-value" id="modalOwnerName">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Phone Number</div>
+          <div class="detail-item-value" id="modalPhone">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Entry Time</div>
+          <div class="detail-item-value" id="modalEntryTime">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Estimated Fee</div>
+          <div class="detail-item-value" id="modalEstimatedFee">-</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" data-close-modal class="btn btn-outline btn-sm">Close</button>
+      <a id="modalExitLink" href="#" class="btn btn-primary btn-sm">Process Vehicle Exit</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

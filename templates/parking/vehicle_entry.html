@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Vehicle Entry - Vehicle Parking Management{% endblock %}
+{% block page_title %}Vehicle Entry &amp; Auto Slot Allocation{% endblock %}
+
+{% block content %}
+<div class="two-col-grid">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Register Vehicle Entry</h2>
+      <span class="badge badge-blue">Auto Slot Allocation</span>
+    </div>
+    <div class="card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-error" style="margin-bottom: 16px;">
+            <span>{{ form.non_field_errors|striptags }}</span>
+          </div>
+        {% endif %}
+
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label" for="{{ form.owner_name.id_for_label }}">Owner Name *</label>
+            {{ form.owner_name }}
+            {% if form.owner_name.errors %}
+              <span class="field-error">{{ form.owner_name.errors|striptags }}</span>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.vehicle_number.id_for_label }}">Vehicle Number *</label>
+            {{ form.vehicle_number }}
+            <span class="form-help">Automatically formatted in uppercase (e.g., MH12AB1234).</span>
+            {% if form.vehicle_number.errors %}
+              <span class="field-error">{{ form.vehicle_number.errors|striptags }}</span>
+            {% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.phone_number.id_for_label }}">Phone Number *</label>
+            {{ form.phone_number }}
+            <span class="form-help">10-digit mobile number of the owner.</span>
+            {% if form.phone_number.errors %}
+              <span class="field-error">{{ form.phone_number.errors|striptags }}</span>
+            {% endif %}
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label" for="{{ form.vehicle_type.id_for_label }}">Vehicle Type *</label>
+            {{ form.vehicle_type }}
+            {% if form.vehicle_type.errors %}
+              <span class="field-error">{{ form.vehicle_type.errors|striptags }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap;">
+          <button type="submit" class="btn btn-primary">Allocate Slot &amp; Park Vehicle</button>
+          <a href="{% url 'dashboard' %}" class="btn btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Live Slot Availability</h2>
+      </div>
+      <div class="card-body">
+        <div class="stat-card accent-green" style="margin-bottom: 14px; box-shadow: none;">
+          <div class="stat-label">Bike Slots Available</div>
+          <div class="stat-value" style="color: var(--green-text);">{{ bike_available }} / {{ bike_total }}</div>
+          <div class="stat-meta">Fee: <strong>Rs. {{ rates.Bike }} / hour</strong> (Min 1 hour)</div>
+        </div>
+
+        <div class="stat-card accent-blue" style="margin-bottom: 0; box-shadow: none;">
+          <div class="stat-label">Car Slots Available</div>
+          <div class="stat-value" style="color: var(--blue-700);">{{ car_available }} / {{ car_total }}</div>
+          <div class="stat-meta">Fee: <strong>Rs. {{ rates.Car }} / hour</strong> (Min 1 hour)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Parking Rules</h2>
+      </div>
+      <div class="card-body" style="font-size: 0.9rem; color: var(--text-muted);">
+        <ul style="padding-left: 18px; display: flex; flex-direction: column; gap: 8px;">
+          <li>The system automatically assigns the first available slot (e.g., <strong>B-01</strong> for Bike or <strong>C-01</strong> for Car).</li>
+          <li>Bike parking charges are <strong>Rs. 10 per hour</strong>.</li>
+          <li>Car parking charges are <strong>Rs. 20 per hour</strong>.</li>
+          <li>A minimum charge of <strong>1 hour</strong> applies to every parking entry.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

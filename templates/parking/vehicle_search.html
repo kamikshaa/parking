@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Search Vehicle - Vehicle Parking Management{% endblock %}
+{% block page_title %}Vehicle Search{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Search by Vehicle Number</h2>
+  </div>
+  <div class="card-body">
+    <form method="get" class="filter-bar">
+      <div class="form-group" style="flex: 1; min-width: 220px; margin-bottom: 0;">
+        <label class="form-label" for="searchQuery">Vehicle Number</label>
+        <input
+          id="searchQuery"
+          type="text"
+          name="q"
+          value="{{ query }}"
+          class="form-control uppercase-input"
+          placeholder="Enter full or partial vehicle number (e.g., MH12)"
+        >
+      </div>
+
+      <div class="form-group" style="min-width: 180px; margin-bottom: 0;">
+        <label class="form-label" for="searchStatus">Status</label>
+        <select id="searchStatus" name="status" class="form-control">
+          <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Records</option>
+          <option value="Parked" {% if status_filter == 'Parked' %}selected{% endif %}>Currently Parked</option>
+          <option value="Exited" {% if status_filter == 'Exited' %}selected{% endif %}>Exited</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Search</button>
+      {% if query or status_filter != 'all' %}
+        <a href="{% url 'vehicle_search' %}" class="btn btn-outline">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      Search Results ({{ results|length }})
+      {% if query %}for "{{ query|upper }}"{% endif %}
+    </h2>
+  </div>
+  <div class="table-wrap">
+    {% if results %}
+      <table>
+        <thead>
+          <tr>
+            <th>Vehicle Number</th>
+            <th>Owner Name</th>
+            <th>Phone</th>
+            <th>Type</th>
+            <th>Slot</th>
+            <th>Entry Time</th>
+            <th>Exit Time</th>
+            <th>Fee</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in results %}
+            <tr>
+              <td><strong>{{ rec.vehicle_number }}</strong></td>
+              <td>{{ rec.owner_name }}</td>
+              <td>{{ rec.phone_number }}</td>
+              <td><span class="badge badge-blue">{{ rec.vehicle_type }}</span></td>
+              <td><strong>{{ rec.slot_label }}</strong></td>
+              <td>{{ rec.entry_time|date:"d M Y, h:i A" }}</td>
+              <td>
+                {% if rec.exit_time %}
+                  {{ rec.exit_time|date:"d M Y, h:i A" }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+              <td>
+                {% if rec.status == 'Exited' %}
+                  <strong>Rs. {{ rec.parking_fee }}</strong>
+                {% else %}
+                  Est. Rs. {{ rec.live_breakdown.fee }}
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge {% if rec.status == 'Parked' %}badge-red{% else %}badge-green{% endif %}">
+                  {{ rec.status }}
+                </span>
+              </td>
+              <td>
+                {% if rec.status == 'Parked' %}
+                  <a href="{% url 'vehicle_exit_process' rec.id %}" class="btn btn-primary btn-sm">Exit &amp; Pay</a>
+                {% else %}
+                  <a href="{% url 'parking_receipt' rec.id %}" class="btn btn-outline btn-sm">Receipt</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty-state">No matching vehicle records found.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
